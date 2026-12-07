@@ -27,6 +27,8 @@
 </main>
 <script type="module">
 import { TelegramClient, Api, sessions } from "https://esm.sh/telegram@2.26.22?bundle";
+import { Buffer } from "https://esm.sh/buffer@6.0.3";
+globalThis.Buffer = Buffer;
 const $=id=>document.getElementById(id);
 let names=[], client=null, loggedIn=false, checking=false;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
