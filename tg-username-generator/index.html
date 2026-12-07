@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101722"><title>Telegram Username Generator</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101722;color:#edf3ff;font:16px system-ui,-apple-system,Segoe UI,sans-serif}.wrap{max-width:720px;margin:auto;padding:24px 16px}.card{background:#1a2534;border:1px solid #2c3b50;border-radius:18px;padding:18px;margin:14px 0}h1{font-size:24px;margin:0}h2{font-size:17px;margin:0 0 14px}.muted{color:#a9b8cb;font-size:13px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}label{display:block;color:#a9b8cb;font-size:13px;margin-bottom:6px}select,input{width:100%;padding:12px;border-radius:10px;border:1px solid #35465e;background:#111b29;color:white;font-size:16px}button{padding:12px 15px;border:0;border-radius:10px;background:#78aaff;color:#071426;font-weight:700;font-size:15px}button.alt{background:#314258;color:white}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.stats{display:flex;gap:10px;margin:12px 0}.stat{background:#111b29;padding:10px 14px;border-radius:10px;flex:1}.stat b{font-size:21px;display:block}.list{max-height:430px;overflow:auto}.item{display:flex;justify-content:space-between;padding:11px 3px;border-bottom:1px solid #2c3b50}.item a{color:#a8c9ff;text-decoration:none;font-family:monospace;font-size:17px}.tag{font-size:11px;color:#ffdc91}.notice{background:#29374a;border-radius:11px;padding:12px;line-height:1.5;font-size:13px;margin-top:14px}@media(max-width:480px){.grid{grid-template-columns:1fr}.wrap{padding-top:16px}}
+</style></head>
+<body><main class="wrap">
+<header><h1>✈ Telegram Username Generator</h1><p class="muted">Генератор идей для username — работает прямо в браузере</p></header>
+<section class="card"><h2>Параметры</h2><div class="grid">
+<div><label for="len">Длина</label><select id="len"><option value="5">5 символов</option><option value="6">6 символов</option><option value="7">7 символов</option><option value="8">8 символов</option></select></div>
+<div><label for="kind">Сочетания</label><select id="kind"><option value="random">Случайные</option><option value="vowel">С гласными</option><option value="digits">Буквы + цифры</option><option value="word">Похожие на слова</option></select></div>
+<div><label for="amount">Количество</label><select id="amount"><option>50</option><option selected>100</option><option>500</option><option>1000</option><option>5000</option></select></div>
+<div><label for="start">Начинается с (необязательно)</label><input id="start" maxlength="4" placeholder="например, neo"></div>
+</div><div class="actions"><button id="generate" type="button">Сгенерировать</button><button id="clear" class="alt" type="button">Очистить</button></div>
+<div class="notice"><b>Важно:</b> приложение генерирует варианты, но не может достоверно определить, свободны ли они. Открой username в Telegram и проверь возможность установки в настройках профиля/канала. Не вводи сюда пароль, код входа или API Hash.</div></section>
+<section class="card"><h2>Результаты</h2><div class="stats"><div class="stat"><b id="total">0</b><span class="muted">вариантов</span></div><div class="stat"><b id="length">5</b><span class="muted">символов</span></div></div><div class="actions"><button id="copy" class="alt" type="button">Копировать</button><button id="save" class="alt" type="button">Скачать TXT</button></div><div class="list" id="list"><p class="muted">Нажми «Сгенерировать».</p></div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);let names=[];
+const letters='abcdefghijklmnopqrstuvwxyz',vowels='aeiou',cons='bcdfghjklmnpqrstvwxyz';
+function pick(s){return s[Math.floor(Math.random()*s.length)]}
+function make(n,kind,prefix){let out=prefix;while(out.length<n){let i=out.length;if(kind==='digits'&&Math.random()<.22)out+=pick('0123456789');else if(kind==='vowel')out+=pick(Math.random()<.48?vowels:cons);else if(kind==='word'){let chunks=['neo','vex','zor','nex','ari','ivo','zen','lux','ry','ka','mi','tor','vi'];let c=pick(chunks);out+=(out.length+c.length<=n?c:pick(letters));}else out+=pick(letters)}return out.slice(0,n)}
+function render(){$('total').textContent=names.length;$('length').textContent=$('len').value;$('list').innerHTML=names.length?names.map(n=>'<div class="item"><a href="https://t.me/'+n+'" target="_blank" rel="noopener">@'+n+'</a><span class="tag">не проверен</span></div>').join(''):'<p class="muted">Список пуст.</p>'}
+$('generate').addEventListener('click',()=>{let n=+$('len').value,count=+$('amount').value,kind=$('kind').value,prefix=$('start').value.toLowerCase().replace(/[^a-z]/g,'').slice(0,n);let s=new Set(names.filter(x=>x.length===n));let attempts=0;while(s.size<count&&attempts<count*80){s.add(make(n,kind,prefix));attempts++}names=[...s];render()});
+$('clear').addEventListener('click',()=>{names=[];render()});
+$('copy').addEventListener('click',async()=>{if(!names.length)return;try{await navigator.clipboard.writeText(names.join('\n'));$('copy').textContent='Скопировано'}catch(e){alert('Копирование не поддерживается браузером. Используй «Скачать TXT».')}});
+$('save').addEventListener('click',()=>{if(!names.length)return;let blob=new Blob([names.join('\n')],{type:'text/plain;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='telegram-usernames.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
+render();
+</script></body></html>
