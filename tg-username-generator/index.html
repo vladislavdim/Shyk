@@ -42,7 +42,7 @@
 .auth-dialog .actions{justify-content:flex-end}
 .auth-dialog .muted{margin:12px 0 0}
 </style>
-<script src="./gramjs.bundle.js?v=4"></script>
+<script src="./gramjs.bundle.js?v=5"></script>
 <script type="module">
 const { TelegramClient, Api, StringSession } = window.GramJS;
 const $=id=>document.getElementById(id);
@@ -91,11 +91,11 @@ $("apiConnect").addEventListener("click", async()=>{
     if(connected!==true) throw new Error("Telegram не подтвердил открытие соединения.");
     $("apiStatus").textContent="Шаг 2/2: WebSocket открыт. Запускаю авторизацию Telegram…";
     await client.start({
-      phoneNumber:()=>askTelegram("Введи номер телефона Telegram в международном формате, например +48…"),
-      phoneCode:()=>askTelegram("Введи код входа, который прислал Telegram"),
+      phoneNumber:async()=>{const phone=await askTelegram("Введи номер телефона Telegram в международном формате, например +48…");$("apiStatus").textContent="Номер принят. Запрашиваю код у Telegram…";return phone;},
+      phoneCode:async()=>{ $("apiStatus").textContent="Telegram запросил код входа.";return await askTelegram("Введи код входа, который прислал Telegram");},
       password:()=>askTelegram("Введи облачный пароль Telegram (если включён)","password"),
       firstAndLastNames:async()=>["User",""],
-      onError:err=>{const message=String(err?.errorMessage||err?.message||err);console.error("Telegram auth error:",err);$("apiStatus").textContent="Telegram отклонил запрос авторизации: "+message;return true;}
+
     });
     const authorized=await client.isUserAuthorized();
     if(!authorized) throw new Error("Telegram не подтвердил авторизацию аккаунта.");
