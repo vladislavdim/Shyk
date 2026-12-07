@@ -93,7 +93,7 @@ $("apiConnect").addEventListener("click", async()=>{
     await client.start({
       phoneNumber:()=>askTelegram("Введи номер телефона Telegram в международном формате, например +48…"),
       phoneCode:()=>askTelegram("Введи код входа, который прислал Telegram"),
-      password:()=>askTelegram("Введи облачный пароль Telegram (если включён)"),
+      password:()=>askTelegram("Введи облачный пароль Telegram (если включён)","password"),
       firstAndLastNames:async()=>["User",""],
       onError:err=>{console.error("Telegram auth error:",err);return false;}
     });
