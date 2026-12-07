@@ -1,0 +1,17 @@
+{
+  "name": "shyk-telegram-browser-build",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "build": "webpack --config webpack.config.cjs"
+  },
+  "dependencies": {
+    "telegram": "2.26.22",
+    "buffer": "6.0.3"
+  },
+  "devDependencies": {
+    "webpack": "5.98.0",
+    "webpack-cli": "6.0.1",
+    "node-polyfill-webpack-plugin": "4.1.0"
+  }
+}
