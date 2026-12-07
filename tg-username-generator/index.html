@@ -25,10 +25,9 @@
 <div class="notice"><b>Проверка:</b> можно генерировать 4, 5 или 6 символов. Telegram принимает обычные username минимум от 5 символов, поэтому проверять на доступность можно варианты 5 и 6 символов. До 50 имён за один запуск. В список попадут только те, которые Telegram подтвердит как свободные для установки. Telegram может ограничивать частые запросы.</div></section>
 <section class="card"><h2>Результаты</h2><div class="stats"><div class="stat"><b id="total">0</b><span class="muted">вариантов</span></div><div class="stat"><b id="length">5</b><span class="muted">символов</span></div></div><div class="actions"><button id="copy" class="alt" type="button">Копировать</button><button id="save" class="alt" type="button">Скачать TXT</button></div><div class="list" id="list"><p class="muted">Нажми «Сгенерировать».</p></div></section>
 </main>
+<script src="./gramjs.bundle.js"></script>
 <script type="module">
-import { TelegramClient, Api, sessions } from "https://esm.sh/telegram@2.26.22?bundle";
-import { Buffer } from "https://esm.sh/buffer@6.0.3";
-globalThis.Buffer = Buffer;
+const { TelegramClient, Api, StringSession } = window.GramJS;
 const $=id=>document.getElementById(id);
 let names=[], client=null, loggedIn=false, checking=false;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -44,7 +43,7 @@ $("apiConnect").addEventListener("click", async()=>{
   $("apiConnect").disabled=true;
   $("apiStatus").textContent="Подключаюсь к Telegram…";
   try{
-    client=new TelegramClient(new sessions.StringSession(""),Number(id),hash,{connectionRetries:1,retryDelay:1000,useWSS:true});
+    client=new TelegramClient(new StringSession(""),Number(id),hash,{connectionRetries:1,retryDelay:1000,useWSS:true});
     $("apiStatus").textContent="Шаг 1/2: открываю защищённое WebSocket-соединение с Telegram…";
     const connected=await Promise.race([
       client.connect(),
