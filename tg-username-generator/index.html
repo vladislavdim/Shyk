@@ -8,6 +8,14 @@
 </style></head>
 <body><main class="wrap">
 <header><h1>✈ Telegram Username Generator</h1><p class="muted">Генератор идей для username — работает прямо в браузере</p></header>
+<section class="card"><h2>Подключение Telegram API</h2>
+<div class="grid">
+<div><label for="apiId">API ID</label><input id="apiId" inputmode="numeric" autocomplete="off" placeholder="Например, 123456"></div>
+<div><label for="apiHash">API Hash</label><input id="apiHash" type="password" autocomplete="off" placeholder="Вставь API Hash"></div>
+</div>
+<div class="actions"><button id="apiConnect" type="button">Подключить</button><button id="apiClear" class="alt" type="button">Удалить ключи</button></div>
+<p class="muted" id="apiStatus" aria-live="polite">Ключи не введены. Они не сохраняются и исчезнут при перезагрузке страницы.</p>
+<div class="notice"><b>Безопасность:</b> ключи хранятся только в памяти открытой вкладки и не записываются в GitHub или Local Storage. Но пока это только форма ввода: реальное подключение к Telegram API и проверка доступности имён не реализованы. Не используй здесь старый или скомпрометированный API Hash.</div></section>
 <section class="card"><h2>Параметры</h2><div class="grid">
 <div><label for="len">Длина</label><select id="len"><option value="5">5 символов</option><option value="6">6 символов</option><option value="7">7 символов</option><option value="8">8 символов</option></select></div>
 <div><label for="kind">Сочетания</label><select id="kind"><option value="random">Случайные</option><option value="vowel">С гласными</option><option value="digits">Буквы + цифры</option><option value="word">Похожие на слова</option></select></div>
@@ -18,7 +26,9 @@
 <section class="card"><h2>Результаты</h2><div class="stats"><div class="stat"><b id="total">0</b><span class="muted">вариантов</span></div><div class="stat"><b id="length">5</b><span class="muted">символов</span></div></div><div class="actions"><button id="copy" class="alt" type="button">Копировать</button><button id="save" class="alt" type="button">Скачать TXT</button></div><div class="list" id="list"><p class="muted">Нажми «Сгенерировать».</p></div></section>
 </main>
 <script>
-const $=id=>document.getElementById(id);let names=[];
+const $=id=>document.getElementById(id);let names=[];let apiCredentials=null;
+$('apiConnect').addEventListener('click',()=>{const id=$('apiId').value.trim(),hash=$('apiHash').value.trim();if(!/^\\d+$/.test(id)||!hash){$('apiStatus').textContent='Введи корректный API ID и API Hash.';return;}apiCredentials={id,hash};$('apiStatus').textContent='Данные временно приняты в памяти вкладки. Реального подключения к Telegram пока нет.';});
+$('apiClear').addEventListener('click',()=>{apiCredentials=null;$('apiId').value='';$('apiHash').value='';$('apiStatus').textContent='Ключи удалены из памяти приложения.';});
 const letters='abcdefghijklmnopqrstuvwxyz',vowels='aeiou',cons='bcdfghjklmnpqrstvwxyz';
 function pick(s){return s[Math.floor(Math.random()*s.length)]}
 function make(n,kind,prefix){let out=prefix;while(out.length<n){let i=out.length;if(kind==='digits'&&Math.random()<.22)out+=pick('0123456789');else if(kind==='vowel')out+=pick(Math.random()<.48?vowels:cons);else if(kind==='word'){let chunks=['neo','vex','zor','nex','ari','ivo','zen','lux','ry','ka','mi','tor','vi'];let c=pick(chunks);out+=(out.length+c.length<=n?c:pick(letters));}else out+=pick(letters)}return out.slice(0,n)}
