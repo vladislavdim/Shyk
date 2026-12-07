@@ -13,29 +13,87 @@
 <div><label for="apiId">API ID</label><input id="apiId" inputmode="numeric" autocomplete="off" placeholder="Например, 123456"></div>
 <div><label for="apiHash">API Hash</label><input id="apiHash" type="password" autocomplete="off" placeholder="Вставь API Hash"></div>
 </div>
-<div class="actions"><button id="apiConnect" type="button">Подключить</button><button id="apiClear" class="alt" type="button">Удалить ключи</button></div>
-<p class="muted" id="apiStatus" aria-live="polite">Ключи не введены. Они не сохраняются и исчезнут при перезагрузке страницы.</p>
-<div class="notice"><b>Безопасность:</b> ключи хранятся только в памяти открытой вкладки и не записываются в GitHub или Local Storage. Но пока это только форма ввода: реальное подключение к Telegram API и проверка доступности имён не реализованы. Не используй здесь старый или скомпрометированный API Hash.</div></section>
+<div class="actions"><button id="apiConnect" type="button">Войти в Telegram</button><button id="apiClear" class="alt" type="button">Отключиться и очистить</button></div>
+<p class="muted" id="apiStatus" aria-live="polite">Введи свои API ID и API Hash, затем войди по номеру телефона и коду Telegram.</p>
+<div class="notice"><b>Важно:</b> всё работает в браузере без твоего сервера. Для проверки Telegram попросит номер и код входа; если включён облачный пароль — и его. Не отправляй код или пароль никому. API Hash и сессия остаются только в памяти вкладки и исчезнут после перезагрузки. Не используй старый API Hash, который ранее был раскрыт.</div></section>
 <section class="card"><h2>Параметры</h2><div class="grid">
 <div><label for="len">Длина</label><select id="len"><option value="5">5 символов</option><option value="6">6 символов</option><option value="7">7 символов</option><option value="8">8 символов</option></select></div>
 <div><label for="kind">Сочетания</label><select id="kind"><option value="random">Случайные</option><option value="vowel">С гласными</option><option value="digits">Буквы + цифры</option><option value="word">Похожие на слова</option></select></div>
 <div><label for="amount">Количество</label><select id="amount"><option>50</option><option selected>100</option><option>500</option><option>1000</option><option>5000</option></select></div>
 <div><label for="start">Начинается с (необязательно)</label><input id="start" maxlength="4" placeholder="например, neo"></div>
 </div><div class="actions"><button id="generate" type="button">Сгенерировать</button><button id="clear" class="alt" type="button">Очистить</button></div>
-<div class="notice"><b>Важно:</b> приложение генерирует варианты, но не может достоверно определить, свободны ли они. Открой username в Telegram и проверь возможность установки в настройках профиля/канала. Не вводи сюда пароль, код входа или API Hash.</div></section>
+<div class="notice"><b>Проверка:</b> после входа можно проверить до 50 имён за один запуск. В список попадут только те, которые Telegram подтвердит как свободные для установки. Telegram может ограничивать частые запросы.</div></section>
 <section class="card"><h2>Результаты</h2><div class="stats"><div class="stat"><b id="total">0</b><span class="muted">вариантов</span></div><div class="stat"><b id="length">5</b><span class="muted">символов</span></div></div><div class="actions"><button id="copy" class="alt" type="button">Копировать</button><button id="save" class="alt" type="button">Скачать TXT</button></div><div class="list" id="list"><p class="muted">Нажми «Сгенерировать».</p></div></section>
 </main>
-<script>
-const $=id=>document.getElementById(id);let names=[];let apiCredentials=null;
-$('apiConnect').addEventListener('click',()=>{const id=$('apiId').value.trim(),hash=$('apiHash').value.trim();if(!/^\\d+$/.test(id)||!hash){$('apiStatus').textContent='Введи корректный API ID и API Hash.';return;}apiCredentials={id,hash};$('apiStatus').textContent='Данные временно приняты в памяти вкладки. Реального подключения к Telegram пока нет.';});
-$('apiClear').addEventListener('click',()=>{apiCredentials=null;$('apiId').value='';$('apiHash').value='';$('apiStatus').textContent='Ключи удалены из памяти приложения.';});
-const letters='abcdefghijklmnopqrstuvwxyz',vowels='aeiou',cons='bcdfghjklmnpqrstvwxyz';
+<script type="module">
+import { TelegramClient, Api } from "https://esm.sh/telegram@2.26.22?bundle";
+import { StringSession } from "https://esm.sh/telegram@2.26.22/sessions?bundle";
+const $=id=>document.getElementById(id);
+let names=[], client=null, loggedIn=false, checking=false;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function askTelegram(label, type="text"){
+  const value=window.prompt(label);
+  if(value===null) throw new Error("Вход отменён пользователем.");
+  return value.trim();
+}
+$("apiConnect").addEventListener("click", async()=>{
+  if(loggedIn){$("apiStatus").textContent="Telegram уже подключён. Можно проверять список.";return;}
+  const id=$("apiId").value.trim(), hash=$("apiHash").value.trim();
+  if(!/^\d+$/.test(id)||!hash){$("apiStatus").textContent="Введи корректный API ID (только цифры) и API Hash.";return;}
+  $("apiConnect").disabled=true;
+  $("apiStatus").textContent="Подключаюсь к Telegram…";
+  try{
+    client=new TelegramClient(new StringSession(""),Number(id),hash,{connectionRetries:3,useWSS:true});
+    await client.start({
+      phoneNumber:()=>askTelegram("Введи номер телефона Telegram в международном формате, например +48…"),
+      phoneCode:()=>askTelegram("Введи код входа, который прислал Telegram"),
+      password:()=>askTelegram("Введи облачный пароль Telegram (если включён)"),
+      firstAndLastNames:async()=>["User",""],
+      onError:err=>{console.error(err);return false;}
+    });
+    loggedIn=true;
+    $("apiStatus").textContent="Успешно подключено к Telegram. Теперь нажми «Сгенерировать», затем «Проверить свободные».";
+  }catch(e){
+    client=null;loggedIn=false;
+    $("apiStatus").textContent="Не удалось войти: "+(e?.message||String(e));
+  }finally{$("apiConnect").disabled=false;}
+});
+$("apiClear").addEventListener("click",async()=>{
+  try{if(client)await client.disconnect();}catch(e){}
+  client=null;loggedIn=false;
+  $("apiId").value="";$("apiHash").value="";
+  $("apiStatus").textContent="Отключено. Данные удалены из памяти страницы.";
+});
+const letters="abcdefghijklmnopqrstuvwxyz",vowels="aeiou",cons="bcdfghjklmnpqrstvwxyz";
 function pick(s){return s[Math.floor(Math.random()*s.length)]}
-function make(n,kind,prefix){let out=prefix;while(out.length<n){let i=out.length;if(kind==='digits'&&Math.random()<.22)out+=pick('0123456789');else if(kind==='vowel')out+=pick(Math.random()<.48?vowels:cons);else if(kind==='word'){let chunks=['neo','vex','zor','nex','ari','ivo','zen','lux','ry','ka','mi','tor','vi'];let c=pick(chunks);out+=(out.length+c.length<=n?c:pick(letters));}else out+=pick(letters)}return out.slice(0,n)}
-function render(){$('total').textContent=names.length;$('length').textContent=$('len').value;$('list').innerHTML=names.length?names.map(n=>'<div class="item"><a href="https://t.me/'+n+'" target="_blank" rel="noopener">@'+n+'</a><span class="tag">не проверен</span></div>').join(''):'<p class="muted">Список пуст.</p>'}
-$('generate').addEventListener('click',()=>{let n=+$('len').value,count=+$('amount').value,kind=$('kind').value,prefix=$('start').value.toLowerCase().replace(/[^a-z]/g,'').slice(0,n);let s=new Set(names.filter(x=>x.length===n));let attempts=0;while(s.size<count&&attempts<count*80){s.add(make(n,kind,prefix));attempts++}names=[...s];render()});
-$('clear').addEventListener('click',()=>{names=[];render()});
-$('copy').addEventListener('click',async()=>{if(!names.length)return;try{await navigator.clipboard.writeText(names.join('\n'));$('copy').textContent='Скопировано'}catch(e){alert('Копирование не поддерживается браузером. Используй «Скачать TXT».')}});
-$('save').addEventListener('click',()=>{if(!names.length)return;let blob=new Blob([names.join('\n')],{type:'text/plain;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='telegram-usernames.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
+function make(n,kind,prefix){let out=prefix;while(out.length<n){if(kind==="digits"&&Math.random()<.22)out+=pick("0123456789");else if(kind==="vowel")out+=pick(Math.random()<.48?vowels:cons);else if(kind==="word"){let chunks=["neo","vex","zor","nex","ari","ivo","zen","lux","ry","ka","mi","tor","vi"];let x=pick(chunks);out+=(out.length+x.length<=n?x:pick(letters));}else out+=pick(letters)}return out.slice(0,n)}
+function render(){$("total").textContent=names.length;$("length").textContent=$("len").value;$("list").innerHTML=names.length?names.map(n=>'<div class="item"><a href="https://t.me/'+n+'" target="_blank" rel="noopener">@'+n+'</a><span class="tag">свободен</span></div>').join(""):'<p class="muted">Пока свободных имён нет.</p>'}
+$("generate").addEventListener("click",()=>{let n=+$("len").value,count=+$("amount").value,kind=$("kind").value,prefix=$("start").value.toLowerCase().replace(/[^a-z]/g,"").slice(0,n);let s=new Set();let attempts=0;while(s.size<count&&attempts<count*100){s.add(make(n,kind,prefix));attempts++}names=[...s];render();});
+$("clear").addEventListener("click",()=>{names=[];render()});
+const checkBtn=document.createElement("button");checkBtn.id="checkFree";checkBtn.type="button";checkBtn.textContent="Проверить свободные";$("generate").parentElement.appendChild(checkBtn);
+checkBtn.addEventListener("click",async()=>{
+ if(!client||!loggedIn){$("apiStatus").textContent="Сначала войди в Telegram через блок выше.";return;}
+ if(checking)return;
+ if(!names.length){$("apiStatus").textContent="Сначала сгенерируй варианты.";return;}
+ const batch=names.slice(0,50);checking=true;checkBtn.disabled=true;names=[];render();
+ let free=[],taken=0,errors=0;
+ for(let i=0;i<batch.length;i++){
+  $("apiStatus").textContent="Проверка "+(i+1)+" из "+batch.length+"…";
+  try{
+   const ok=await client.invoke(new Api.account.CheckUsername({username:batch[i]}));
+   if(ok===true)free.push(batch[i]);else taken++;
+  }catch(e){
+   const msg=String(e?.errorMessage||e?.message||e);
+   if(/USERNAME_OCCUPIED|USERNAME_INVALID|USERNAME_PURCHASE_AVAILABLE|USERNAME_NOT_MODIFIED/i.test(msg))taken++;
+   else {errors++;console.warn("Не удалось проверить",batch[i],msg);}
+  }
+  await sleep(1200);
+ }
+ names=free;render();
+ $("apiStatus").textContent="Готово. Свободных: "+free.length+"; занятых/недоступных: "+taken+"; ошибок проверки: "+errors+".";
+ checking=false;checkBtn.disabled=false;
+});
+$("copy").addEventListener("click",async()=>{if(!names.length)return;try{await navigator.clipboard.writeText(names.join("\n"));$("copy").textContent="Скопировано"}catch(e){alert("Копирование не поддерживается браузером. Используй «Скачать TXT».")}});
+$("save").addEventListener("click",()=>{if(!names.length)return;let blob=new Blob([names.join("\n")],{type:"text/plain;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="telegram-free-usernames.txt";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
 render();
 </script></body></html>
