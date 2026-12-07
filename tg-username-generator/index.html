@@ -42,11 +42,11 @@
 .auth-dialog .actions{justify-content:flex-end}
 .auth-dialog .muted{margin:12px 0 0}
 </style>
-<script src="./gramjs.bundle.js?v=6"></script>
+<script src="./gramjs.bundle.js?v=7"></script>
 <script type="module">
 const { TelegramClient, Api, StringSession } = window.GramJS;
 const $=id=>document.getElementById(id);
-let names=[], client=null, loggedIn=false, checking=false;
+let names=[], client=null, loggedIn=false, checking=false, authError=null;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function askTelegram(label, type="text"){
   return new Promise((resolve,reject)=>{
@@ -81,6 +81,7 @@ $("apiConnect").addEventListener("click", async()=>{
   if(!/^\d+$/.test(id)||!hash){$("apiStatus").textContent="Введи корректный API ID (только цифры) и API Hash.";return;}
   $("apiConnect").disabled=true;
   $("apiStatus").textContent="Подключаюсь к Telegram…";
+  authError=null;
   try{
     client=new TelegramClient(new StringSession(""),Number(id),hash,{connectionRetries:1,retryDelay:1000,useWSS:true});
     $("apiStatus").textContent="Шаг 1/2: открываю защищённое WebSocket-соединение с Telegram…";
@@ -95,7 +96,7 @@ $("apiConnect").addEventListener("click", async()=>{
       phoneCode:async()=>{ $("apiStatus").textContent="Telegram запросил код входа.";return await askTelegram("Введи код входа, который прислал Telegram");},
       password:()=>askTelegram("Введи облачный пароль Telegram (если включён)","password"),
       firstAndLastNames:async()=>["User",""],
-      onError:err=>{const message=String(err?.errorMessage||err?.message||err);$("apiStatus").textContent="Ошибка Telegram при авторизации: "+message;console.error("Telegram auth error:",err);}
+      onError:err=>{authError=err;const message=String(err?.errorMessage||err?.message||err);$("apiStatus").textContent="Telegram вернул ошибку: "+message;console.error("Telegram auth error:",err);return true;}
     });
     const authorized=await client.isUserAuthorized();
     if(!authorized) throw new Error("Telegram не подтвердил авторизацию аккаунта.");
@@ -104,7 +105,8 @@ $("apiConnect").addEventListener("click", async()=>{
   }catch(e){
     try{if(client)await client.disconnect();}catch(disconnectError){}
     client=null;loggedIn=false;
-    $("apiStatus").textContent="Подключение/авторизация не подтверждены: "+(e?.message||String(e));
+    const detail=(e?.message==="AUTH_USER_CANCEL"&&authError)?String(authError.errorMessage||authError.message||authError):(e?.message||String(e));
+    $("apiStatus").textContent="Подключение/авторизация не подтверждены: "+detail;
   }finally{$("apiConnect").disabled=false;}
 });
 $("apiClear").addEventListener("click",async()=>{
