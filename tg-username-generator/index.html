@@ -42,7 +42,7 @@
 .auth-dialog .actions{justify-content:flex-end}
 .auth-dialog .muted{margin:12px 0 0}
 </style>
-<script src="./gramjs.bundle.js?v=7"></script>
+<script src="./gramjs.bundle.js?v=8"></script>
 <script type="module">
 const { TelegramClient, Api, StringSession } = window.GramJS;
 const $=id=>document.getElementById(id);
@@ -130,21 +130,11 @@ checkBtn.addEventListener("click",async()=>{
  const batch=names.slice(0,50);checking=true;checkBtn.disabled=true;names=[];render();
  let free=[],taken=0,errors=0;
  for(let i=0;i<batch.length;i++){
-  $("apiStatus").textContent="Проверка "+(i+1)+" из "+batch.length+"…";
+  $("apiStatus").textContent="Проверка доступности "+(i+1)+" из "+batch.length+"…";
   try{
    const ok=await client.invoke(new Api.account.CheckUsername({username:batch[i]}));
-   if(ok!==true){taken++;}
-   else{
-    try{
-     await client.invoke(new Api.contacts.ResolveUsername({username:batch[i]}));
-     taken++;
-    }catch(resolveError){
-     const resolveMsg=String(resolveError?.errorMessage||resolveError?.message||resolveError);
-     if(/USERNAME_NOT_OCCUPIED/i.test(resolveMsg))free.push(batch[i]);
-     else if(/USERNAME_INVALID|USERNAME_OCCUPIED|USERNAME_PURCHASE_AVAILABLE/i.test(resolveMsg))taken++;
-     else {errors++;console.warn("Не удалось подтвердить",batch[i],resolveMsg);}
-    }
-   }
+   if(ok===true) free.push(batch[i]);
+   else taken++;
   }catch(e){
    const msg=String(e?.errorMessage||e?.message||e);
    if(/USERNAME_OCCUPIED|USERNAME_INVALID|USERNAME_PURCHASE_AVAILABLE|USERNAME_NOT_MODIFIED/i.test(msg))taken++;
@@ -153,7 +143,7 @@ checkBtn.addEventListener("click",async()=>{
   await sleep(1200);
  }
  names=free;render();
- $("apiStatus").textContent="Готово. Подтверждённо свободных: "+free.length+"; занятых/недоступных: "+taken+"; не удалось подтвердить: "+errors+".";
+ $("apiStatus").textContent="Готово. Доступны для установки по account.checkUsername: "+free.length+"; занятых/недоступных: "+taken+"; не удалось подтвердить: "+errors+".";
  checking=false;checkBtn.disabled=false;
 });
 $("copy").addEventListener("click",async()=>{if(!names.length)return;try{await navigator.clipboard.writeText(names.join("\n"));$("copy").textContent="Скопировано"}catch(e){alert("Копирование не поддерживается браузером. Используй «Скачать TXT».")}});
