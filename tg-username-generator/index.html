@@ -17,12 +17,12 @@
 <p class="muted" id="apiStatus" aria-live="polite">Введи свои API ID и API Hash, затем войди по номеру телефона и коду Telegram.</p>
 <div class="notice"><b>Важно:</b> всё работает в браузере без твоего сервера. Для проверки Telegram попросит номер и код входа; если включён облачный пароль — и его. Не отправляй код или пароль никому. API Hash и сессия остаются только в памяти вкладки и исчезнут после перезагрузки. Не используй старый API Hash, который ранее был раскрыт.</div></section>
 <section class="card"><h2>Параметры</h2><div class="grid">
-<div><label for="len">Длина</label><select id="len"><option value="5">5 символов</option><option value="6">6 символов</option><option value="7">7 символов</option><option value="8">8 символов</option></select></div>
+<div><label for="len">Длина</label><select id="len"><option value="4">4 символа</option><option value="5" selected>5 символов</option><option value="6">6 символов</option></select></div>
 <div><label for="kind">Сочетания</label><select id="kind"><option value="random">Случайные</option><option value="vowel">С гласными</option><option value="digits">Буквы + цифры</option><option value="word">Похожие на слова</option></select></div>
 <div><label for="amount">Количество</label><select id="amount"><option>50</option><option selected>100</option><option>500</option><option>1000</option><option>5000</option></select></div>
 <div><label for="start">Начинается с (необязательно)</label><input id="start" maxlength="4" placeholder="например, neo"></div>
 </div><div class="actions"><button id="generate" type="button">Сгенерировать</button><button id="clear" class="alt" type="button">Очистить</button></div>
-<div class="notice"><b>Проверка:</b> после входа можно проверить до 50 имён за один запуск. В список попадут только те, которые Telegram подтвердит как свободные для установки. Telegram может ограничивать частые запросы.</div></section>
+<div class="notice"><b>Проверка:</b> можно генерировать 4, 5 или 6 символов. Telegram принимает обычные username минимум от 5 символов, поэтому проверять на доступность можно варианты 5 и 6 символов. До 50 имён за один запуск. В список попадут только те, которые Telegram подтвердит как свободные для установки. Telegram может ограничивать частые запросы.</div></section>
 <section class="card"><h2>Результаты</h2><div class="stats"><div class="stat"><b id="total">0</b><span class="muted">вариантов</span></div><div class="stat"><b id="length">5</b><span class="muted">символов</span></div></div><div class="actions"><button id="copy" class="alt" type="button">Копировать</button><button id="save" class="alt" type="button">Скачать TXT</button></div><div class="list" id="list"><p class="muted">Нажми «Сгенерировать».</p></div></section>
 </main>
 <script type="module">
@@ -75,7 +75,7 @@ checkBtn.addEventListener("click",async()=>{
  if(!client||!loggedIn){$("apiStatus").textContent="Сначала войди в Telegram через блок выше.";return;}
  if(checking)return;
  if(!names.length){$("apiStatus").textContent="Сначала сгенерируй варианты.";return;}
- const batch=names.slice(0,50);checking=true;checkBtn.disabled=true;names=[];render();
+ if(names.some(n=>n.length<5)){$("apiStatus").textContent="Telegram не принимает обычные username короче 5 символов. Выбери длину 5 или 6 для проверки.";return;}\n const batch=names.slice(0,50);checking=true;checkBtn.disabled=true;names=[];render();
  let free=[],taken=0,errors=0;
  for(let i=0;i<batch.length;i++){
   $("apiStatus").textContent="Проверка "+(i+1)+" из "+batch.length+"…";
