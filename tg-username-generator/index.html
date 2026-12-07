@@ -44,7 +44,14 @@ $("apiConnect").addEventListener("click", async()=>{
   $("apiConnect").disabled=true;
   $("apiStatus").textContent="Подключаюсь к Telegram…";
   try{
-    client=new TelegramClient(new sessions.StringSession(""),Number(id),hash,{connectionRetries:3,useWSS:true});
+    client=new TelegramClient(new sessions.StringSession(""),Number(id),hash,{connectionRetries:1,retryDelay:1000,useWSS:true});
+    $("apiStatus").textContent="Шаг 1/2: открываю защищённое WebSocket-соединение с Telegram…";
+    const connected=await Promise.race([
+      client.connect(),
+      new Promise((_,reject)=>setTimeout(()=>reject(new Error("Тайм-аут соединения с Telegram (25 секунд). Safari не получил ответ от WebSocket. Попробуй другую сеть или отключи VPN/блокировщик.")),25000))
+    ]);
+    if(connected!==true) throw new Error("Telegram не подтвердил открытие соединения.");
+    $("apiStatus").textContent="Шаг 2/2: WebSocket открыт. Запускаю авторизацию Telegram…";
     await client.start({
       phoneNumber:()=>askTelegram("Введи номер телефона Telegram в международном формате, например +48…"),
       phoneCode:()=>askTelegram("Введи код входа, который прислал Telegram"),
