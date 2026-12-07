@@ -75,7 +75,8 @@ checkBtn.addEventListener("click",async()=>{
  if(!client||!loggedIn){$("apiStatus").textContent="Сначала войди в Telegram через блок выше.";return;}
  if(checking)return;
  if(!names.length){$("apiStatus").textContent="Сначала сгенерируй варианты.";return;}
- if(names.some(n=>n.length<5)){$("apiStatus").textContent="Telegram не принимает обычные username короче 5 символов. Выбери длину 5 или 6 для проверки.";return;}\n const batch=names.slice(0,50);checking=true;checkBtn.disabled=true;names=[];render();
+ if(names.some(n=>n.length<5)){$("apiStatus").textContent="Telegram не принимает обычные username короче 5 символов. Выбери длину 5 или 6 для проверки.";return;}
+ const batch=names.slice(0,50);checking=true;checkBtn.disabled=true;names=[];render();
  let free=[],taken=0,errors=0;
  for(let i=0;i<batch.length;i++){
   $("apiStatus").textContent="Проверка "+(i+1)+" из "+batch.length+"…";
