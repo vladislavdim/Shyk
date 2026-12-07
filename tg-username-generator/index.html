@@ -26,7 +26,7 @@
 <section class="card"><h2>Результаты</h2><div class="stats"><div class="stat"><b id="total">0</b><span class="muted">вариантов</span></div><div class="stat"><b id="length">5</b><span class="muted">символов</span></div></div><div class="actions"><button id="copy" class="alt" type="button">Копировать</button><button id="save" class="alt" type="button">Скачать TXT</button></div><div class="list" id="list"><p class="muted">Нажми «Сгенерировать».</p></div></section>
 </main>
 <script type="module">
-import { TelegramClient, Api, sessions } from "https://esm.sh/telegram@2.26.22";
+import { TelegramClient, Api, sessions } from "https://esm.sh/telegram@2.26.22?bundle";
 const $=id=>document.getElementById(id);
 let names=[], client=null, loggedIn=false, checking=false;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
