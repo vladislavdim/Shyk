@@ -25,16 +25,55 @@
 <div class="notice"><b>Проверка:</b> можно генерировать 4, 5 или 6 символов. Telegram принимает обычные username минимум от 5 символов, поэтому проверять на доступность можно варианты 5 и 6 символов. До 50 имён за один запуск. В список попадут только те, которые Telegram подтвердит как свободные для установки. Telegram может ограничивать частые запросы.</div></section>
 <section class="card"><h2>Результаты</h2><div class="stats"><div class="stat"><b id="total">0</b><span class="muted">вариантов</span></div><div class="stat"><b id="length">5</b><span class="muted">символов</span></div></div><div class="actions"><button id="copy" class="alt" type="button">Копировать</button><button id="save" class="alt" type="button">Скачать TXT</button></div><div class="list" id="list"><p class="muted">Нажми «Сгенерировать».</p></div></section>
 </main>
+<div id="authPrompt" class="auth-overlay" hidden>
+  <form id="authPromptForm" class="auth-dialog">
+    <h2 id="authPromptTitle">Вход в Telegram</h2>
+    <input id="authPromptInput" type="text" autocomplete="off" placeholder="Введи данные">
+    <div class="actions"><button id="authPromptCancel" type="button" class="alt">Отмена</button><button type="submit">Продолжить</button></div>
+    <p class="muted">Данные вводятся только в этой вкладке.</p>
+  </form>
+</div>
+<style>
+.auth-overlay{position:fixed;inset:0;z-index:9999;background:#080d16dd;display:flex;align-items:center;justify-content:center;padding:20px}
+.auth-overlay[hidden]{display:none}
+.auth-dialog{width:min(100%,520px);background:#1a2534;border:1px solid #40516a;border-radius:18px;padding:22px;box-shadow:0 20px 70px #0009}
+.auth-dialog h2{font-size:20px;line-height:1.4;margin:0 0 16px}
+.auth-dialog input{margin-bottom:14px}
+.auth-dialog .actions{justify-content:flex-end}
+.auth-dialog .muted{margin:12px 0 0}
+</style>
 <script src="./gramjs.bundle.js?v=4"></script>
 <script type="module">
 const { TelegramClient, Api, StringSession } = window.GramJS;
 const $=id=>document.getElementById(id);
 let names=[], client=null, loggedIn=false, checking=false;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-async function askTelegram(label, type="text"){
-  const value=window.prompt(label);
-  if(value===null) throw new Error("Вход отменён пользователем.");
-  return value.trim();
+function askTelegram(label, type="text"){
+  return new Promise((resolve,reject)=>{
+    const overlay=$("authPrompt"), form=$("authPromptForm"), field=$("authPromptInput");
+    $("authPromptTitle").textContent=label;
+    field.value="";
+    field.type=type==="password"?"password":"text";
+    field.autocomplete=type==="password"?"current-password":"off";
+    overlay.hidden=false;
+    field.focus();
+    const cleanup=()=>{
+      overlay.hidden=true;
+      form.removeEventListener("submit",submit);
+      $("authPromptCancel").removeEventListener("click",cancel);
+    };
+    const submit=e=>{
+      e.preventDefault();
+      const value=field.value.trim();
+      if(!value){field.focus();return;}
+      cleanup();resolve(value);
+    };
+    const cancel=()=>{
+      cleanup();reject(new Error("Вход отменён пользователем."));
+    };
+    form.addEventListener("submit",submit);
+    $("authPromptCancel").addEventListener("click",cancel);
+  });
 }
 $("apiConnect").addEventListener("click", async()=>{
   if(loggedIn){$("apiStatus").textContent="Telegram уже подключён. Можно проверять список.";return;}
