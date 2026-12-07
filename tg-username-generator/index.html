@@ -49,13 +49,16 @@ $("apiConnect").addEventListener("click", async()=>{
       phoneCode:()=>askTelegram("Введи код входа, который прислал Telegram"),
       password:()=>askTelegram("Введи облачный пароль Telegram (если включён)"),
       firstAndLastNames:async()=>["User",""],
-      onError:err=>{console.error(err);return false;}
+      onError:err=>{console.error("Telegram auth error:",err);return false;}
     });
+    const authorized=await client.isUserAuthorized();
+    if(!authorized) throw new Error("Telegram не подтвердил авторизацию аккаунта.");
     loggedIn=true;
-    $("apiStatus").textContent="Успешно подключено к Telegram. Теперь нажми «Сгенерировать», затем «Проверить свободные».";
+    $("apiStatus").textContent="Авторизация подтверждена Telegram API. Соединение активно — можно генерировать и проверять username.";
   }catch(e){
+    try{if(client)await client.disconnect();}catch(disconnectError){}
     client=null;loggedIn=false;
-    $("apiStatus").textContent="Не удалось войти: "+(e?.message||String(e));
+    $("apiStatus").textContent="Подключение/авторизация не подтверждены: "+(e?.message||String(e));
   }finally{$("apiConnect").disabled=false;}
 });
 $("apiClear").addEventListener("click",async()=>{
