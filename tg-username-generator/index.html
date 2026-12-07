@@ -42,7 +42,7 @@
 .auth-dialog .actions{justify-content:flex-end}
 .auth-dialog .muted{margin:12px 0 0}
 </style>
-<script src="./gramjs.bundle.js?v=5"></script>
+<script src="./gramjs.bundle.js?v=6"></script>
 <script type="module">
 const { TelegramClient, Api, StringSession } = window.GramJS;
 const $=id=>document.getElementById(id);
@@ -95,7 +95,7 @@ $("apiConnect").addEventListener("click", async()=>{
       phoneCode:async()=>{ $("apiStatus").textContent="Telegram запросил код входа.";return await askTelegram("Введи код входа, который прислал Telegram");},
       password:()=>askTelegram("Введи облачный пароль Telegram (если включён)","password"),
       firstAndLastNames:async()=>["User",""],
-
+      onError:err=>{const message=String(err?.errorMessage||err?.message||err);$("apiStatus").textContent="Ошибка Telegram при авторизации: "+message;console.error("Telegram auth error:",err);}
     });
     const authorized=await client.isUserAuthorized();
     if(!authorized) throw new Error("Telegram не подтвердил авторизацию аккаунта.");
