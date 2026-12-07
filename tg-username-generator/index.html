@@ -26,8 +26,7 @@
 <section class="card"><h2>Результаты</h2><div class="stats"><div class="stat"><b id="total">0</b><span class="muted">вариантов</span></div><div class="stat"><b id="length">5</b><span class="muted">символов</span></div></div><div class="actions"><button id="copy" class="alt" type="button">Копировать</button><button id="save" class="alt" type="button">Скачать TXT</button></div><div class="list" id="list"><p class="muted">Нажми «Сгенерировать».</p></div></section>
 </main>
 <script type="module">
-import { TelegramClient, Api } from "https://esm.sh/telegram@2.26.22";
-import { StringSession } from "https://esm.sh/telegram@2.26.22/sessions";
+import { TelegramClient, Api, sessions } from "https://esm.sh/telegram@2.26.22";
 const $=id=>document.getElementById(id);
 let names=[], client=null, loggedIn=false, checking=false;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -43,7 +42,7 @@ $("apiConnect").addEventListener("click", async()=>{
   $("apiConnect").disabled=true;
   $("apiStatus").textContent="Подключаюсь к Telegram…";
   try{
-    client=new TelegramClient(new StringSession(""),Number(id),hash,{connectionRetries:3,useWSS:true});
+    client=new TelegramClient(new sessions.StringSession(""),Number(id),hash,{connectionRetries:3,useWSS:true});
     await client.start({
       phoneNumber:()=>askTelegram("Введи номер телефона Telegram в международном формате, например +48…"),
       phoneCode:()=>askTelegram("Введи код входа, который прислал Telegram"),
