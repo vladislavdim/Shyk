@@ -12,7 +12,7 @@ module.exports = {
     library: { name: "GramJS", type: "window" },
     clean: false,
   },
-  resolve: { fallback: { fs: false } },
+  resolve: { fallback: { fs: false, net: false } },
   plugins: [
     new NodePolyfillPlugin(),
     new webpack.ProvidePlugin({ Buffer: ["buffer", "Buffer"], process: "process/browser" }),
