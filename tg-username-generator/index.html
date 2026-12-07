@@ -95,7 +95,7 @@ $("apiConnect").addEventListener("click", async()=>{
       phoneCode:()=>askTelegram("Введи код входа, который прислал Telegram"),
       password:()=>askTelegram("Введи облачный пароль Telegram (если включён)","password"),
       firstAndLastNames:async()=>["User",""],
-      onError:err=>{console.error("Telegram auth error:",err);return false;}
+      onError:err=>{const message=String(err?.errorMessage||err?.message||err);console.error("Telegram auth error:",err);$("apiStatus").textContent="Telegram отклонил запрос авторизации: "+message;return true;}
     });
     const authorized=await client.isUserAuthorized();
     if(!authorized) throw new Error("Telegram не подтвердил авторизацию аккаунта.");
